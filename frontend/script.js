@@ -4,6 +4,7 @@
 ========================================= */
 
 const API_BASE_URL = "http://127.0.0.1:8000";
+const RESULTS_DISPLAY_DURATION = 10000; // 10 seconds
 
 
 // =========================================
@@ -27,7 +28,6 @@ let instruction;
 
 
 // Get elements inside the question area.
-// These are refreshed when restarting the quiz.
 
 function cacheQuestionElements() {
     answerGrid = document.getElementById("answerGrid");
@@ -59,6 +59,9 @@ let isLoading = false;
 let isSubmitting = false;
 let loadFailed = false;
 let quizFinished = false;
+
+// Results auto-restart timer.
+let resultsAutoRestartTimer = null;
 
 
 // =========================================
@@ -612,7 +615,7 @@ function showResults(result) {
     selectionMessage.textContent =
         "YOUR RESULT HAS BEEN SAVED SUCCESSFULLY!";
 
-    // IMPORTANT: Hide NEXT after result appears.
+    // Hide NEXT after result appears.
 
     nextButton.hidden = true;
 
@@ -621,11 +624,24 @@ function showResults(result) {
     quizFinished = true;
 
 
-    // Separate restart button.
+    // Manual restart button.
 
     document
         .getElementById("restartButton")
         .addEventListener("click", restartQuiz);
+
+
+    // Automatically restart after 10 seconds.
+
+    clearTimeout(resultsAutoRestartTimer);
+
+    resultsAutoRestartTimer = setTimeout(() => {
+
+        if (quizFinished) {
+            restartQuiz();
+        }
+
+    }, RESULTS_DISPLAY_DURATION);
 
 }
 
@@ -635,6 +651,13 @@ function showResults(result) {
 // =========================================
 
 function restartQuiz() {
+
+    // Cancel pending automatic restart.
+
+    clearTimeout(resultsAutoRestartTimer);
+
+    resultsAutoRestartTimer = null;
+
 
     // Reset all quiz variables.
 
