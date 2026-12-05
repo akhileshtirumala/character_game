@@ -4,6 +4,8 @@
 ========================================= */
 
 const API_BASE_URL = "http://127.0.0.1:8000";
+const RESULT_KEY = "charactr.completed.v1";
+const stage = document.querySelector(".quiz-stage");
 
 
 // =========================================
@@ -17,6 +19,7 @@ const progressTrack = document.querySelector(".progress-track");
 
 const questionCounter = document.getElementById("questionCounter");
 const progressFill = document.getElementById("progressFill");
+const resetButton = document.getElementById("resetButton");
 const nextButton = document.getElementById("nextButton");
 const selectionMessage = document.getElementById("selectionMessage");
 
@@ -111,6 +114,7 @@ async function loadQuestions() {
     if (isLoading) return;
 
     isLoading = true;
+    resetButton.disabled = true;
     loadFailed = false;
 
     nextButton.disabled = true;
@@ -170,6 +174,7 @@ async function loadQuestions() {
     } finally {
 
         isLoading = false;
+        resetButton.disabled = questions.length === 0;
 
     }
 }
@@ -368,6 +373,7 @@ async function submitAnswers() {
     if (isSubmitting || quizFinished) return;
 
     isSubmitting = true;
+    resetButton.disabled = true;
 
     nextButton.disabled = true;
 
@@ -442,6 +448,7 @@ async function submitAnswers() {
     } finally {
 
         isSubmitting = false;
+        resetButton.disabled = quizFinished;
 
     }
 
@@ -548,6 +555,8 @@ function showResults(result) {
     ).join("");
 
 
+    try { localStorage.setItem(RESULT_KEY, JSON.stringify(result)); } catch (_) {}
+    stage.classList.add("showing-results");
     // Hide question progress.
 
     progressInfo.style.display = "none";
@@ -592,17 +601,20 @@ function showResults(result) {
             </div>
 
             <p class="result-id">
-                SAVED RESULT ID: ${result.result_id}
+                SAVED RESULT ID: ${Number(result.result_id)}
             </p>
 
+            <div class="result-actions">
+            <button type="button" id="copyResult" class="restart-button">COPY SCORES</button>
             <button
                 type="button"
                 id="restartButton"
                 class="restart-button">
 
-                PLAY AGAIN ↻
+                RESTART GAME ↻
 
             </button>
+            </div>
 
         </div>
 
@@ -610,11 +622,12 @@ function showResults(result) {
 
 
     selectionMessage.textContent =
-        "YOUR RESULT HAS BEEN SAVED SUCCESSFULLY!";
+        "RESULT SAVED! YOUR SCORES STAY HERE UNTIL YOU RESTART.";
 
     // IMPORTANT: Hide NEXT after result appears.
 
     nextButton.hidden = true;
+    resetButton.hidden = true;
 
     nextButton.disabled = true;
 
@@ -626,6 +639,15 @@ function showResults(result) {
     document
         .getElementById("restartButton")
         .addEventListener("click", restartQuiz);
+    document.getElementById("copyResult").addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText(dominant.name + "\n" + Object.entries(characters).map(([key,c]) => `${c.name}: ${Number(result.scores[key])}%`).join("\n"));
+            selectionMessage.textContent = "SCORES COPIED!";
+        } catch (_) { selectionMessage.textContent = "COPY UNAVAILABLE IN THIS BROWSER."; }
+    });
+    stage.scrollTop = 0;
+    questionContent.querySelector(".result-title").setAttribute("tabindex", "-1");
+    questionContent.querySelector(".result-title").focus({preventScroll:true});
 
 }
 
@@ -635,6 +657,10 @@ function showResults(result) {
 // =========================================
 
 function restartQuiz() {
+
+    if (isLoading || isSubmitting) return;
+    try { localStorage.removeItem(RESULT_KEY); } catch (_) {}
+    stage.classList.remove("showing-results");
 
     // Reset all quiz variables.
 
@@ -675,6 +701,8 @@ function restartQuiz() {
     // Restore navigation button.
 
     nextButton.hidden = false;
+    resetButton.hidden = false;
+    resetButton.disabled = false;
 
     nextButton.disabled = true;
 
@@ -687,7 +715,9 @@ function restartQuiz() {
 
     // Start again from question one.
 
-    renderQuestion();
+    if (questions.length) renderQuestion();
+    else loadQuestions();
+    stage.scrollTop = 0;
 
 }
 
@@ -695,6 +725,13 @@ function restartQuiz() {
 // =========================================
 // INFINITE COMIC CHARACTER PARADE
 // =========================================
+
+resetButton.addEventListener("click", () => {
+    if (isLoading || isSubmitting || quizFinished || !questions.length) return;
+    if ((currentQuestion > 0 || selectedAnswer !== null) &&
+        !window.confirm("Reset the game? Your current answers will be lost.")) return;
+    restartQuiz();
+});
 
 function setupContinuousMarquees() {
 
@@ -795,5 +832,7 @@ window.addEventListener("resize", () => {
 // =========================================
 
 setupContinuousMarquees();
-
-loadQuestions();
+let savedResult;
+try { savedResult = JSON.parse(localStorage.getItem(RESULT_KEY)); } catch (_) {}
+if (savedResult && savedResult.scores && characters[savedResult.dominant_character]) showResults(savedResult);
+else loadQuestions();

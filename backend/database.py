@@ -80,6 +80,7 @@ def get_result(result_id):
 
     return {
         "id": row["id"],
+        "result_id": row["id"],
         "answers": json.loads(row["answers"]),
         "scores": json.loads(row["scores"]),
         "dominant_character": row["dominant_character"],

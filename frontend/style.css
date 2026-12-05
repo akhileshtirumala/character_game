@@ -730,3 +730,21 @@ footer {
         transition: none !important;
     }
 }
+
+/* Manual game controls and unlimited results visibility */
+.quiz-footer { flex-wrap: wrap; }
+.quiz-footer > span { flex: 1 1 180px; }
+#resetButton { padding: 10px 14px; border: 3px solid #080D1E; background: var(--yellow); color: #111; font-size: 11px; font-weight: 1000; cursor: pointer; box-shadow: 3px 3px #080D1E; }
+#resetButton:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+#resetButton:not(:disabled):hover { background: var(--cyan); }
+#resetButton[hidden], #nextButton[hidden] { display: none !important; }
+.restart-button:focus-visible, #resetButton:focus-visible { outline: 3px solid #079EB9; outline-offset: 4px; }
+.app-shell:has(.showing-results) { height: auto; min-height: 100vh; overflow: visible; }
+.quiz-stage.showing-results { flex: 1 0 auto; align-items: flex-start; overflow: visible; padding-block: 24px; }
+.showing-results .quiz-card { margin-block: 0; }
+.result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.result-score-label { font-size: 11px; }
+.result-score-track { height: 12px; }
+.result-score-fill { transform-origin: left; animation: scoreReveal .7s ease-out both; }
+@keyframes scoreReveal { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .result-score-fill { animation: none; } }
