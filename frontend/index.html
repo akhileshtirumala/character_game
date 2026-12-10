@@ -145,11 +145,13 @@
 
             <div class="quiz-footer">
 
-                <span id="selectionMessage">
+                <span id="selectionMessage" role="status" aria-live="polite">
                     SELECT ONE ANSWER TO CONTINUE
                 </span>
 
-                <button id="nextButton" disabled>
+                <button id="resetButton" type="button" disabled>RESET GAME ↻</button>
+
+                <button id="nextButton" type="button" disabled>
                     NEXT →
                 </button>
 
